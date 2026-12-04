@@ -487,6 +487,26 @@ body { overflow-x: clip; }
 .split > .fig { width: var(--w, 14rem); }
 .split p { margin: 0 0 1rem; max-width: var(--measure); color: var(--muted); }
 .split .lede { color: var(--ink); }
+.latex-logo {
+  white-space: nowrap;
+}
+
+.latex-a,
+.latex-e {
+  display: inline-block;
+  line-height: 1;
+}
+
+.latex-a {
+  font-size: 0.72em;
+  margin: 0 -0.1em 0 -0.4em;
+  transform: translateY(-0.28em);
+}
+
+.latex-e {
+  margin: 0 -0.1em 0 -0.14em;
+  transform: translateY(0.22em);
+}
 .subhead { margin: 3rem 0 .5rem; font-weight: 700; font-size: 1.5rem; letter-spacing: -0.01em; }
 .subhead + p { margin: 0; max-width: var(--measure); color: var(--muted); }
 .bullets ul { margin: .25rem 0 .5rem; padding-left: 1.2rem; list-style: circle; }
