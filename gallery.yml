@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths:
       - 'img/snaps/**'
-      - 'tools/build_gallery.py'
+      - 'build_gallery.py'
       - '.github/workflows/gallery.yml'
   workflow_dispatch:
 
@@ -30,7 +30,7 @@ jobs:
       - run: pip install pillow
 
       - name: Rebuild the grid in photography.html
-        run: python tools/build_gallery.py
+        run: python build_gallery.py
 
       - name: Commit the result
         run: |

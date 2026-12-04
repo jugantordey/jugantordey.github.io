@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild the photo grid on photography.html from the files in img/snaps/.
 
-Add a photo to img/snaps/ and push: nothing else needs editing.
-Delete a photo from img/snaps/ and it disappears from the page.
+After adding or deleting a photo in img/snaps/, run python build_gallery.py
+to update the page.
 
 What it does:
   1. Shrinks any photo whose long side is over 1600 px to 1400 px (same size as
@@ -12,9 +12,9 @@ What it does:
      layout) end at nearly the same height.
   4. Writes the <li> entries between the GALLERY markers in photography.html.
 
-Captions and alt text already in photography.html are kept. A new photo gets its
-caption from its file name (flow-state.jpg -> "Flow state"); to change it later,
-edit that one <li> in photography.html and the script will keep your edit.
+Existing captions, thumbnail labels and alt text in photography.html are kept.
+A new photo gets its caption from its file name (flow-state.jpg -> "Flow state").
+Edit that photo's <li> in photography.html to customize its text.
 """
 import html
 import random
@@ -24,7 +24,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent
 SNAPS = ROOT / "img" / "snaps"
 PAGE = ROOT / "photography.html"
 START, END = "<!-- GALLERY:START -->", "<!-- GALLERY:END -->"
@@ -50,13 +50,15 @@ def prepare(path):
 
 
 def existing_meta():
-    """Captions and alt text already on the page, keyed by file name."""
+    """Captions, alt text and thumbnail labels, keyed by file name."""
     meta = {}
     text = PAGE.read_text(encoding="utf-8")
     for m in re.finditer(
-        r'<li><a href="img/snaps/([^"]+)" data-cap="([^"]*)"><img [^>]*?alt="([^"]*)"', text
+        r'<li><a href="img/snaps/([^"]+)" data-cap="([^"]*)"><img [^>]*?alt="([^"]*)"[^>]*>'
+        r'(?:\s*<span>([^<]*)</span>)?', text
     ):
-        meta[m.group(1)] = (html.unescape(m.group(2)), html.unescape(m.group(3)))
+        name, caption, alt, label = m.groups()
+        meta[html.unescape(name)] = tuple(map(html.unescape, (caption, alt, caption if label is None else label)))
     return meta
 
 
@@ -130,15 +132,12 @@ def main():
     items = []
     for i in order:
         p, (w, h) = files[i], sizes[i]
-        cap, alt = meta.get(p.name, (None, None))
-        if cap is None:
-            cap = default_caption(p.name)
-            alt = cap
+        cap, alt, label = meta.get(p.name, (default_caption(p.name),) * 3)
         e = lambda s: html.escape(s, quote=True)
         items.append(
             f'      <li><a href="img/snaps/{e(p.name)}" data-cap="{e(cap)}">'
             f'<img src="img/snaps/{e(p.name)}" alt="{e(alt)}" width="{w}" height="{h}" '
-            f'loading="lazy"><span>{e(cap)}</span></a></li>'
+            f'loading="lazy"><span>{e(label)}</span></a></li>'
         )
 
     page = PAGE.read_text(encoding="utf-8")

@@ -4,11 +4,9 @@
   var root = document.documentElement;
   var meta = document.querySelector('meta[name="theme-color"]');
   var button = document.getElementById('theme-toggle');
-  var BAR = { dark: '#121826', light: '#f3f5f9' };
-
   function apply(theme, save) {
     root.setAttribute('data-theme', theme);
-    if (meta) meta.setAttribute('content', BAR[theme]);
+    if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
     if (button) {
       button.setAttribute('aria-label', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
     }
@@ -18,7 +16,7 @@
     window.dispatchEvent(new Event('themechange'));
   }
 
-  apply(root.getAttribute('data-theme') === 'light' ? 'light' : 'dark', false);
+  apply(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light', false);
 
   if (button) {
     button.addEventListener('click', function () {
