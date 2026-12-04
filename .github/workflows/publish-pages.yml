@@ -1,0 +1,75 @@
+name: Publish portfolio
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '*.css'
+      - '*.js'
+      - '*.svg'
+      - '*.ico'
+      - '*.png'
+      - '*.jpg'
+      - '*.pdf'
+      - 'img/**'
+      - 'pdf/**'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Build handout PDFs]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Check out the site
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Prepare the site and stamp the footer
+        shell: bash
+        run: |
+          shopt -s nullglob
+          files=( *.html *.css *.js *.svg *.ico *.png *.jpg *.pdf img pdf tex )
+
+          changed_at=$(git log -1 --format=%ct -- "${files[@]}")
+          updated=$(LC_ALL=C TZ=Asia/Dhaka date -d "@$changed_at" '+%-d %B %Y')
+
+          mkdir -p _site
+          cp -R -- "${files[@]}" _site/
+
+          sed -i -E "s|(<time class=\"updated\">)[^<]*(</time>)|\1${updated}\2|g" _site/*.html
+          grep -F "<time class=\"updated\">${updated}</time>" _site/index.html
+          echo "Publishing with footer date: $updated"
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload the prepared site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publish to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5
